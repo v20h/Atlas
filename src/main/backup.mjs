@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile, stat } from 'node:fs/promises'
 import { DatabaseSync } from 'node:sqlite'
 import { join, dirname } from 'node:path'
+import { Writable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { schemaVersion, Store } from './store.mjs'
 
 const maxBytes = 256 * 1024 * 1024
@@ -34,11 +36,13 @@ export async function createBackup(store, destination, stagingParent) {
 async function readEntry(entry, limit) {
   const chunks = []
   let size = 0
-  for await (const chunk of entry.nodeStream('nodebuffer')) {
-    size += chunk.length
-    if (size > limit) throw new Error('Die Sicherung ist zu groß.')
-    chunks.push(chunk)
-  }
+  await pipeline(entry.nodeStream('nodebuffer'), new Writable({
+    write(chunk, _encoding, callback) {
+      size += chunk.length
+      if (size > limit) callback(new Error('Die Sicherung ist zu groß.'))
+      else { chunks.push(chunk); callback() }
+    }
+  }))
   return Buffer.concat(chunks)
 }
 

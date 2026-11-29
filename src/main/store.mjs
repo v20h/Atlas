@@ -28,7 +28,7 @@ export class Store {
   constructor(path, resolve = () => null) {
     this.db = new DatabaseSync(path)
     this.resolve = resolve
-    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA trusted_schema = OFF;')
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON;')
     const { user_version: version } = this.db.prepare('PRAGMA user_version').get()
     if (version > migrations.length) throw new Error('Die Datenbank wurde mit einer neueren Atlas-Version erstellt.')
     for (let i = version; i < migrations.length; i++) {

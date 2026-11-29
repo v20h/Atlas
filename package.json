@@ -15,7 +15,7 @@
     "test": "node --test",
     "test:desktop": "node scripts/smoke-desktop.mjs",
     "typecheck": "tsc --noEmit",
-    "package:win": "vite build && electron-builder --win nsis --x64"
+    "package:win": "vite build && electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.6",

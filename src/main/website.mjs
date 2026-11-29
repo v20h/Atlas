@@ -59,14 +59,37 @@ export function imageType(buffer) {
   return null
 }
 
+export function permittedRedirect(original, current, target) {
+  try {
+    if (!target) return null
+    const next = new URL(target, current).href
+    const slug = profileUrl(original) && new URL(original).pathname.split('/').filter(Boolean).at(-1)
+    if (slug) {
+      const candidate = urlOf(next, /^\/(?:b|reiseberatung)\/[\w%-]+\/?$/)
+      return candidate && new URL(candidate).pathname.split('/').filter(Boolean).at(-1) === slug ? candidate : null
+    }
+    const candidate = portraitUrl(next)
+    return candidate && portraitUrl(original) && normalizePhoto(candidate) === normalizePhoto(original) ? candidate : null
+  } catch { return null }
+}
+
 async function request(url, signal, maxBytes) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await fetch(url, {
-        redirect: 'error',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
-        headers: { 'User-Agent': 'Atlas/1.0 (interne Reiseberaterverwaltung; manuelle Profilbild-Synchronisierung)' }
-      })
+      const timeout = AbortSignal.any([signal, AbortSignal.timeout(12000)])
+      let current = url
+      let response
+      for (let redirects = 0; redirects <= 3; redirects++) {
+        response = await fetch(current, {
+          redirect: 'manual', signal: timeout,
+          headers: { 'User-Agent': 'Atlas/1.0 (internal travel consultant directory; manually initiated requests)' }
+        })
+        if (![301, 302, 303, 307, 308].includes(response.status)) break
+        const next = permittedRedirect(url, current, response.headers.get('location'))
+        await response.body?.cancel()
+        if (!next || redirects === 3) throw new Error('redirect')
+        current = next
+      }
       if (response.status === 429 || response.status === 403) throw new Error('blocked')
       if (!response.ok) throw new Error('request')
       const chunks = []
@@ -78,7 +101,7 @@ async function request(url, signal, maxBytes) {
       }
       return Buffer.concat(chunks)
     } catch (error) {
-      if (attempt || signal.aborted || ['blocked', 'size'].includes(error.message)) throw error
+      if (attempt || signal.aborted || ['blocked', 'size', 'redirect'].includes(error.message)) throw error
       await delay(900, undefined, { signal })
     }
   }

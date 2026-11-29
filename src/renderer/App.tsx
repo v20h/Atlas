@@ -93,7 +93,7 @@ export function App() {
   const provider = prefs.provider ?? 'osm'
   const showSuggestions = suggest && Boolean(query.trim()) && !tray
   const welcome = loaded && people.length === 0 && !view && !placing
-  const positionsExist = active.some(hasPoint)
+  const positionsExist = shown.some(hasPoint)
 
   function canDiscard() {
     if (!dirty) return true
@@ -200,7 +200,6 @@ export function App() {
   function startPlacing(person: Person) {
     if (!canDiscard()) return
     setReturnAfterPlacing(view === 'manage'); setView(undefined); setSelectedId(undefined); setPlacing(person); setCandidate(undefined)
-    setQuery(''); setStatusFilter(allStatuses())
     if (hasPoint(person)) map.current?.select(person)
   }
   function finishPlacing() {
@@ -311,7 +310,7 @@ export function App() {
         <IconButton label="Vergrößern" onClick={() => map.current?.zoom(1)}><Plus /></IconButton>
         <IconButton label="Verkleinern" onClick={() => map.current?.zoom(-1)}><Minus /></IconButton>
         <IconButton label="Deutschlandansicht zurücksetzen" onClick={() => { if (canDiscard()) { setSelectedId(undefined); map.current?.reset() } }}><Crosshair /></IconButton>
-        {positionsExist && <IconButton label="Alle Reiseberater auf der Karte zeigen" onClick={() => { if (canDiscard()) { setSelectedId(undefined); map.current?.fit(shown) } }}><Users /></IconButton>}
+        {positionsExist && <IconButton label="Sichtbare Reiseberater einpassen" onClick={() => { if (canDiscard()) { setSelectedId(undefined); map.current?.fit(shown) } }}><Users /></IconButton>}
       </div>
     </div>
     <div className="attribution">

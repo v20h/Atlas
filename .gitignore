@@ -8,11 +8,13 @@ out/
 *.sqlite*
 *.db*
 *.xlsx
+*.inspect.ndjson
 !examples/Atlas-Beispiel.xlsx
 *.xls
 *.xlsm
 *.csv
 *.tsv
+!public/data/postcodes.tsv
 *.atlas-backup
 *.zip
 photos/

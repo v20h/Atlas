@@ -68,6 +68,7 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
   const cluster = useRef<L.MarkerClusterGroup>(null)
   const markers = useRef(new Map<string, StatusMarker>())
   const popup = useRef<L.Popup>(null)
+  const flyingTo = useRef<string>(undefined)
   const callback = useRef(props)
   callback.current = props
   const [popupTarget, setPopupTarget] = useState<HTMLDivElement | null>(null)
@@ -93,7 +94,7 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
       if (callback.current.placing) callback.current.onPlace(event.latlng.lat, event.latlng.lng)
       else callback.current.onEmpty()
     })
-    const observer = new ResizeObserver(() => instance.invalidateSize({ debounceMoveend: true, pan: false }))
+    const observer = new ResizeObserver(() => instance.invalidateSize({ debounceMoveend: true }))
     observer.observe(element)
     return () => { observer.disconnect(); instance.remove(); map.current = null }
   }, [])
@@ -190,17 +191,21 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
     marker.setZIndexOffset(1000)
     const open = () => {
       if (!active || popup.current) return
-      const narrow = instance.getSize().x < 900
-      const offset = L.point(0, -32)
       popup.current = L.popup({ className: 'atlas-leaflet-popup', closeButton: false, autoClose: false, closeOnEscapeKey: false, maxWidth: 342,
-        minWidth: 304, offset, autoPanPaddingTopLeft: L.point(28, narrow ? 76 : 83), autoPanPaddingBottomRight: L.point(narrow ? 70 : 246, 48) })
+        minWidth: 304, offset: L.point(0, -32), autoPan: false })
         .setLatLng(marker.getLatLng()).setContent(target).addTo(instance)
       setPopupTarget(target)
     }
-    if (map.current?.hasLayer(marker)) open()
-    else cluster.current?.zoomToShowLayer(marker, open)
+    const showMarker = () => {
+      if (!active) return
+      if (instance.hasLayer(marker)) open()
+      else cluster.current?.zoomToShowLayer(marker, open)
+    }
+    if (flyingTo.current === person.id) instance.once('moveend', showMarker)
+    else showMarker()
     return () => {
       active = false
+      instance.off('moveend', showMarker)
       popup.current?.remove()
       popup.current = null
       marker.setIcon(pinIcon(person.status, false))
@@ -210,9 +215,29 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
 
   useEffect(() => {
     if (!popupTarget) return
-    const observer = new ResizeObserver(() => popup.current?.update())
+    let frame = 0
+    const keepVisible = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const opened = popup.current
+        const instance = map.current
+        if (!opened || !instance || !popupTarget.isConnected) return
+        opened.update()
+        const card = popupTarget.getBoundingClientRect()
+        const rect = container.current!.getBoundingClientRect()
+        const top = rect.top + 82
+        const bottom = rect.bottom - 42
+        const left = rect.left + 24
+        const right = rect.right - (card.top < rect.top + 293 ? 235 : 78)
+        const dx = card.right > right ? card.right - right : Math.min(0, card.left - left)
+        const dy = card.top < top ? card.top - top : Math.max(0, card.bottom - bottom)
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) instance.panBy([dx, dy], { animate: false })
+      })
+    }
+    const observer = new ResizeObserver(keepVisible)
     observer.observe(popupTarget)
-    return () => observer.disconnect()
+    keepVisible()
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
   }, [popupTarget])
 
   useImperativeHandle(ref, () => ({
@@ -225,7 +250,14 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
     restore(view) { if (view) map.current?.setView([view[0], view[1]], view[2]); else if (map.current) fitDefault(map.current) },
     select(person) {
       if (!hasPoint(person) || !map.current) return
-      map.current.flyTo([person.lat, person.lng], Math.max(map.current.getZoom(), 12), { duration: 0.55 })
+      const instance = map.current
+      instance.stop()
+      const target = L.latLng(person.lat, person.lng)
+      const zoom = Math.max(instance.getZoom(), 12)
+      if (instance.getCenter().equals(target) && instance.getZoom() === zoom) return
+      flyingTo.current = person.id
+      instance.once('moveend', () => { flyingTo.current = undefined })
+      instance.flyTo(target, zoom, { duration: 0.55 })
     },
     async readyForExport() {
       map.current?.stop()
