@@ -1,0 +1,58 @@
+{
+  "name": "atlas",
+  "productName": "Atlas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lokale Deutschlandkarte für die regionale Reiseberatung",
+  "author": "Atlas",
+  "type": "module",
+  "main": "src/main/index.mjs",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "vite build && electron .",
+    "build": "vite build",
+    "start": "electron .",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit",
+    "package:win": "vite build && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.6",
+    "cheerio": "^1.1.0",
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.1",
+    "leaflet": "^1.9.4",
+    "leaflet.heat": "^0.2.0",
+    "leaflet.markercluster": "^1.5.3",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.20",
+    "@types/leaflet.markercluster": "^1.5.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@playwright/test": "^1.56.0",
+    "electron": "^42.0.0",
+    "electron-builder": "^26.14.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0"
+  },
+  "build": {
+    "appId": "de.atlas.regionalmanagement",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "src/main/**/*", "assets/atlas.ico", "package.json"],
+    "win": { "icon": "assets/atlas.ico", "signAndEditExecutable": false },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "assets/atlas.ico",
+      "uninstallerIcon": "assets/atlas.ico",
+      "installerLanguages": ["de_DE"],
+      "artifactName": "Atlas-Setup-${version}-${arch}.${ext}"
+    }
+  }
+}
