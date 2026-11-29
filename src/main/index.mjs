@@ -14,6 +14,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 const dist = resolve(root, 'dist')
 const extensions = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png', '.geojson': 'application/geo+json' }
 const attributionLinks = {
+  natural: 'https://www.naturalearthdata.com/',
   osm: 'https://www.openstreetmap.org/copyright',
   bkg: 'https://www.bkg.bund.de/',
   license: 'https://www.govdata.de/dl-de/by-2-0',
@@ -24,7 +25,7 @@ const attributionLinks = {
 }
 const tileRequest = [
   /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/,
-  /^https:\/\/sgx\.geodatenzentrum\.de\/wmts_basemapde\/tile\/1\.0\.0\/de_basemapde_web_raster_farbe\/default\/GLOBAL_WEBMERCATOR\/\d+\/\d+\/\d+\.png$/
+  /^https:\/\/sgx\.geodatenzentrum\.de\/wmts_basemapde\/tile\/1\.0\.0\/de_basemapde_web_raster_(?:farbe|grau)\/default\/GLOBAL_WEBMERCATOR\/\d+\/\d+\/\d+\.png$/
 ]
 const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i
 const fallback = 'Atlas konnte die Aktion nicht abschließen. Prüfen Sie den verfügbaren Speicherplatz und versuchen Sie es erneut.'
@@ -71,7 +72,7 @@ function handlePreferences(input) {
   rejectBusy()
   const clean = {}
   for (const key of ['collapsed', 'heat', 'boundaries']) if (typeof input?.[key] === 'boolean') clean[key] = input[key]
-  if (['osm', 'basemap'].includes(input?.provider)) clean.provider = input.provider
+  if (['minimal', 'osm', 'basemap'].includes(input?.provider)) clean.provider = input.provider
   const view = input?.view
   if (Array.isArray(view) && view.length === 3 && view.every(Number.isFinite) &&
       Math.abs(view[0]) <= 85 && Math.abs(view[1]) <= 180 && view[2] >= 4 && view[2] <= 19) clean.view = view

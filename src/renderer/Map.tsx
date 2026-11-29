@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import L from 'leaflet'
 import 'leaflet.markercluster'
 import 'leaflet.heat'
+import { buildOverview, overviewMaxZoom, placeOverviewLabels, streetRaster, type MapProvider, type MapSource } from './basemap'
 import { colors, fullName, hasPoint, statuses, type Person, type Preferences, type Status } from './types'
 
 declare module 'leaflet' {
@@ -24,20 +25,17 @@ interface Props {
   candidate?: { lat: number; lng: number }
   heat: boolean
   boundaries: boolean
-  provider: 'osm' | 'basemap'
+  provider: MapProvider
   view?: Preferences['view']
   onView(view: [number, number, number]): void
   onSelect(id: string): void
   onEmpty(): void
   onPlace(lat: number, lng: number): void
   onTiles(broken: boolean): void
+  onSource(source: MapSource): void
   children?: ReactNode
 }
 const germany: L.LatLngBoundsLiteral = [[47.22, 5.85], [55.1, 15.12]]
-const tileUrls = {
-  osm: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  basemap: 'https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png'
-}
 const pinIcon = (status: Status, selected: boolean) => L.divIcon({
   className: `atlas-pin${selected ? ' is-selected' : ''}`,
   html: `<svg viewBox="0 0 30 38" aria-hidden="true"><path fill="${colors[status]}" stroke="#fff" stroke-width="2" d="M15 2C7.8 2 2 7.5 2 14.6c0 9 9.9 19.3 12 21.3a1.4 1.4 0 0 0 2 0c2.1-2 12-12.3 12-21.3C28 7.5 22.2 2 15 2Z"/><circle cx="15" cy="14.6" r="4.3" fill="#fff"/></svg>`,
@@ -65,6 +63,8 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map>(null)
   const layer = useRef<L.TileLayer>(null)
+  const overviewReady = useRef(false)
+  const updateLabels = useRef(() => {})
   const cluster = useRef<L.MarkerClusterGroup>(null)
   const markers = useRef(new Map<string, StatusMarker>())
   const popup = useRef<L.Popup>(null)
@@ -82,6 +82,8 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
     const element = container.current!
     const instance = L.map(element, { zoomControl: false, attributionControl: false, zoomSnap: 0.25, zoomDelta: 0.75, minZoom: 4, maxZoom: 19, worldCopyJump: true, preferCanvas: false, closePopupOnClick: false })
     map.current = instance
+    instance.createPane('overview').style.zIndex = '190'
+    instance.createPane('overview-labels').style.zIndex = '191'
     instance.createPane('basemap').style.zIndex = '200'
     const view = callback.current.view
     if (view) instance.setView([view[0], view[1]], view[2])
@@ -111,17 +113,73 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
 
   useEffect(() => {
     const instance = map.current!
-    callback.current.onTiles(false)
-    const tiles = L.tileLayer(tileUrls[props.provider], { pane: 'basemap', maxZoom: 19, maxNativeZoom: props.provider === 'osm' ? 19 : 18, keepBuffer: 2 })
-    layer.current = tiles
+    const abort = new AbortController()
+    const minimal = props.provider === 'minimal'
+    const tiles = L.tileLayer(streetRaster[props.provider === 'minimal' ? 'grey' : props.provider], {
+      pane: 'basemap', maxZoom: 19, maxNativeZoom: props.provider === 'osm' ? 19 : 18, keepBuffer: 2
+    })
+    let background: Awaited<ReturnType<typeof buildOverview>>
     let timer = 0
+    let labelFrame = 0
+    const relabel = () => {
+      if (!minimal || instance.getZoom() > overviewMaxZoom) return
+      cancelAnimationFrame(labelFrame)
+      labelFrame = requestAnimationFrame(() => { if (container.current) placeOverviewLabels(container.current) })
+    }
+    updateLabels.current = relabel
     const check = () => {
       window.clearTimeout(timer)
-      timer = window.setTimeout(() => callback.current.onTiles(!visibleTilesLoaded()), 1000)
+      timer = window.setTimeout(() => {
+        if (layer.current === tiles) callback.current.onTiles(!visibleTilesLoaded())
+      }, 850)
     }
+    const setLayer = () => {
+      const zoom = instance.getZoom()
+      container.current?.classList.toggle('show-place-labels', zoom >= 5.25)
+      container.current?.classList.toggle('show-regional-places', zoom >= 7.75)
+      container.current?.classList.toggle('street-detail', minimal && zoom > overviewMaxZoom)
+      if (minimal && zoom <= overviewMaxZoom) {
+        layer.current = null
+        tiles.remove()
+        window.clearTimeout(timer)
+        callback.current.onSource('natural')
+        callback.current.onTiles(false)
+      } else {
+        callback.current.onSource(props.provider === 'osm' ? 'osm' : 'bkg')
+        if (layer.current !== tiles) {
+          layer.current = tiles
+          callback.current.onTiles(false)
+          tiles.addTo(instance)
+          check()
+        }
+      }
+    }
+    overviewReady.current = false
+    if (minimal) void buildOverview(abort.signal).then(value => {
+      if (abort.signal.aborted || !value) return
+      background = value
+      background.geometry.addTo(instance)
+      overviewReady.current = true
+      relabel()
+    }).catch(() => {
+      if (!abort.signal.aborted && !layer.current) callback.current.onTiles(true)
+    })
     tiles.on('loading load tileerror', check)
-    tiles.addTo(instance)
-    return () => { window.clearTimeout(timer); tiles.remove(); layer.current = null }
+    instance.on('zoomend', setLayer)
+    instance.on('moveend', relabel)
+    setLayer()
+    return () => {
+      abort.abort()
+      window.clearTimeout(timer)
+      cancelAnimationFrame(labelFrame)
+      instance.off('zoomend', setLayer)
+      instance.off('moveend', relabel)
+      tiles.remove()
+      background?.geometry.remove()
+      background?.renderer.remove()
+      layer.current = null
+      overviewReady.current = false
+    }
   }, [props.provider])
 
   useEffect(() => {
@@ -133,7 +191,7 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
       if (!response.ok) throw new Error()
       return response.json()
     }).then(data => {
-      if (!abort.signal.aborted) overlay = L.geoJSON(data, { interactive: false, style: { color: '#586d8b', opacity: 0.77, weight: 1.4, fill: false, dashArray: '5 4' } }).addTo(instance)
+      if (!abort.signal.aborted) overlay = L.geoJSON(data, { interactive: false, style: { color: '#66828b', opacity: 0.62, weight: 1.15, fill: false, dashArray: '4 4' } }).addTo(instance)
     }).catch(() => {})
     return () => { abort.abort(); overlay?.remove() }
   }, [props.boundaries])
@@ -156,6 +214,7 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
         radius: 29, blur: 24, maxZoom: 10, minOpacity: 0.4,
         gradient: { 0.2: '#4779df', 0.48: '#31ccb0', 0.69: '#f1cf45', 0.86: '#f58f43', 1: '#db3f77' }
       }).addTo(instance)
+      updateLabels.current()
       return () => { heating.remove() }
     }
     const group = L.markerClusterGroup({ maxClusterRadius: zoom => zoom < 8 ? 54 : 41, showCoverageOnHover: false, iconCreateFunction: clusterIcon, spiderfyDistanceMultiplier: 1.25, animate: false })
@@ -176,6 +235,8 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
     }
     group.addLayers([...markers.current.values()])
     group.addTo(instance)
+    group.on('spiderfied unspiderfied', () => updateLabels.current())
+    updateLabels.current()
     return () => { group.remove(); cluster.current = null; markers.current.clear() }
   }, [markerKey, props.heat, props.placing])
 
@@ -263,12 +324,13 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
       map.current?.stop()
       const end = Date.now() + 6500
       do {
-        if (!layer.current?.isLoading() && visibleTilesLoaded()) return true
+        if (layer.current ? !layer.current.isLoading() && visibleTilesLoaded() : overviewReady.current) return true
         await new Promise(resolve => window.setTimeout(resolve, 100))
       } while (Date.now() < end)
       return false
     }
   }))
 
-  return <><div ref={container} className={`map ${props.placing ? 'placing' : ''} ${props.provider === 'osm' ? 'muted-tiles' : ''}`} aria-label="Interaktive Karte von Deutschland" />{popupTarget && props.children && createPortal(props.children, popupTarget)}</>
+  const classes = ['map', props.placing && 'placing', props.provider === 'osm' && 'muted-tiles', props.provider === 'minimal' && 'minimal-map']
+  return <><div ref={container} className={classes.filter(Boolean).join(' ')} aria-label="Interaktive Karte von Deutschland" />{popupTarget && props.children && createPortal(props.children, popupTarget)}</>
 })

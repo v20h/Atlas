@@ -14,7 +14,7 @@
 - Suchen Sie nach Name, Ort oder PLZ. Mit den Pfeiltasten und Enter können Sie einen Treffer öffnen.
 - Klicken Sie auf einen Pin, um das Profil zu lesen. Bei einem Cluster öffnet ein Klick den Ausschnitt oder fächert nahe Pins auf.
 - Blenden Sie Statusgruppen über die Übersicht oder den Statusfilter ein und aus. Ein Klick auf die Gesamtzahl setzt die Statusfilter zurück. Der Pfeil klappt die Übersicht ein.
-- Unten links wechseln Sie zwischen **Karte** und **Heatmap** oder blenden die Bundesländergrenzen ein. Unten rechts finden Sie Vollbild, Deutschlandansicht und PNG-Export. Prüfen Sie die Vorschau vor dem Speichern.
+- Unten links wechseln Sie zwischen **Karte** und **Heatmap**. Über **Kartenebenen** können Sie die eingeblendeten Bundesländergrenzen ausblenden. Unten rechts finden Sie Vollbild, Deutschlandansicht und PNG-Export. Prüfen Sie die Vorschau vor dem Speichern.
 
 ## Profile, Kartenpositionen und Notizen
 

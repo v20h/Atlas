@@ -1,3 +1,5 @@
+import type { MapProvider } from './basemap'
+
 export const statuses = ['Classic', 'Premium', 'Excellent', 'Pro'] as const
 export type Status = typeof statuses[number]
 export const colors: Record<Status, string> = { Classic: '#3977CF', Premium: '#149B78', Excellent: '#DE991F', Pro: '#C52B8B' }
@@ -22,7 +24,7 @@ export type Preferences = {
   collapsed?: boolean
   heat?: boolean
   boundaries?: boolean
-  provider?: 'osm' | 'basemap'
+  provider?: MapProvider
   lastImport?: string
   lastSync?: string
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Archive, ArrowDown, ArrowUp, Camera, DatabaseBackup, FileSpreadsheet, ImageDown, MapPin, Plus, RotateCcw, Search, ShieldCheck, Trash2 } from 'lucide-react'
 import { IconButton, Modal, Photo, StatusBadge } from './components'
+import type { MapProvider } from './basemap'
 import { accuracyLabel, errorMessage, fields, fullName, labels, matches, statuses, type Draft, type ImportPlan, type ImportQuery, type Mapping, type Person, type Preferences, type RecordAction, type SyncProgress, type Workbook } from './types'
 
 export function Editor({ person, close, save, dirty, onDirty }: { person?: Person; close(): void; save(profile: Draft): Promise<void>; dirty: boolean; onDirty(value: boolean): void }) {
@@ -141,7 +142,7 @@ export const formattedDate = (date?: string) => date && Number.isFinite(Date.par
 
 export function Settings({ people, prefs, version, close, excel, sync, backup, refresh, provider, positions, report }: {
   people: Person[]; prefs: Preferences; version: string; close(): void; excel(): void; sync(): void; backup(): void;
-  refresh(): void; provider(value: 'osm' | 'basemap'): void; positions(): void; report(error: unknown): void
+  refresh(): void; provider(value: MapProvider): void; positions(): void; report(error: unknown): void
 }) {
   const active = people.filter(person => !person.archived)
   return <Modal title="Einstellungen" onClose={close}>
@@ -151,10 +152,10 @@ export function Settings({ people, prefs, version, close, excel, sync, backup, r
         <div className="settings-row"><div><b>Profilbilder aktualisieren</b><small>Letzter Lauf · {formattedDate(prefs.lastSync)}<br />{active.filter(person => !person.has_photo).length} ohne Profilbild</small></div><button className="secondary" onClick={sync}><Camera />Aktualisieren</button></div>
         <div className="settings-row"><div><b>Kartenpositionen</b><small>{active.filter(person => !person.accuracy).length} ohne Position · {active.filter(person => person.accuracy === 'approximate').length} ungefähr</small></div><button className="secondary" onClick={positions}><MapPin />Prüfen</button></div>
       </section>
-      <section><h3>Karte</h3><div className="settings-row"><label htmlFor="provider">Kartenanbieter</label><select id="provider" value={prefs.provider ?? 'osm'} onChange={event => provider(event.target.value as 'osm' | 'basemap')}><option value="osm">OpenStreetMap</option><option value="basemap">basemap.de Web Raster</option></select></div></section>
+      <section><h3>Karte</h3><div className="settings-row"><label htmlFor="provider">Kartenstil</label><select id="provider" value={prefs.provider ?? 'minimal'} onChange={event => provider(event.target.value as MapProvider)}><option value="minimal">Minimal</option><option value="osm">OpenStreetMap</option><option value="basemap">basemap.de Web Raster</option></select></div></section>
       <section><h3>Datensicherung</h3><div className="settings-row"><span>Sicherung erstellen oder wiederherstellen</span><button onClick={backup} className="secondary"><DatabaseBackup />Öffnen</button></div></section>
       <section className="sources"><h3>Quellen und Version</h3><p>Atlas {version}</p>
-        <button className="text-button" onClick={() => void window.atlas.source('osm').catch(report)}>OpenStreetMap-Mitwirkende</button><button className="text-button" onClick={() => void window.atlas.source('basemap').catch(report)}>basemap.de / GeoBasis-DE</button>
+        <button className="text-button" onClick={() => void window.atlas.source('natural').catch(report)}>Natural Earth</button><button className="text-button" onClick={() => void window.atlas.source('osm').catch(report)}>OpenStreetMap-Mitwirkende</button><button className="text-button" onClick={() => void window.atlas.source('basemap').catch(report)}>basemap.de / GeoBasis-DE</button>
         <button className="text-button" onClick={() => void window.atlas.source('bkg').catch(report)}>© BKG (2026), VG2500, bearbeitet</button><button className="text-button" onClick={() => void window.atlas.source('license').catch(report)}>dl-de/by-2-0</button>
         <button className="text-button" onClick={() => void window.atlas.source('bkgSources').catch(report)}>Datenquellen VG2500</button><button className="text-button" onClick={() => void window.atlas.source('geonames').catch(report)}>GeoNames, CC BY 4.0</button>
       </section>

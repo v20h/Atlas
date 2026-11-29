@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, ChartNoAxesColumnIncreasing, ChevronRight, Crosshair, DatabaseBackup, FileSpreadsheet, Flame, ImageDown, Layers2, Map as MapIcon, MapPin, Maximize, Menu, Minus, Plus, Search, Settings as SettingsIcon, SlidersHorizontal, UserPlus, Users, WifiOff, X } from 'lucide-react'
 import { AtlasMap, type MapHandle } from './Map'
+import type { MapSource } from './basemap'
 import { Dot, IconButton, Photo, Profile, StatusBadge } from './components'
 import { Backup, Editor, ExcelImport, ExportPreview, Manage, Settings, Sync } from './Dialogs'
 import { errorMessage, fullName, hasPoint, matches, statuses, type Draft, type Person, type Preferences, type RecordAction, type Status, type Workbook } from './types'
@@ -37,6 +38,7 @@ export function App() {
   const [returnAfterPlacing, setReturnAfterPlacing] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [tileError, setTileError] = useState(false)
+  const [mapSource, setMapSource] = useState<MapSource>('natural')
   const [workbook, setWorkbook] = useState<Workbook>()
   const [message, setMessage] = useState<{ text: string; error: boolean }>()
   const [capturing, setCapturing] = useState(false)
@@ -88,9 +90,9 @@ export function App() {
   const counts = Object.fromEntries(statuses.map(status => [status, active.filter(p => p.status === status).length]))
   const selected = shown.find(person => person.id === selectedId)
   const heat = prefs.heat === true
-  const boundaries = prefs.boundaries === true
+  const boundaries = prefs.boundaries ?? true
   const collapsed = prefs.collapsed === true
-  const provider = prefs.provider ?? 'osm'
+  const provider = prefs.provider ?? 'minimal'
   const showSuggestions = suggest && Boolean(query.trim()) && !tray
   const welcome = loaded && people.length === 0 && !view && !placing
   const positionsExist = shown.some(hasPoint)
@@ -237,7 +239,7 @@ export function App() {
     else closeProfile()
   }}>
     {loaded && <AtlasMap ref={map} people={shown} selected={placing ? undefined : selected} placing={Boolean(placing)} candidate={candidate} heat={heat} boundaries={boundaries} provider={provider}
-      view={prefs.view} onView={onMapView} onTiles={setTileError}
+      view={prefs.view} onView={onMapView} onTiles={setTileError} onSource={setMapSource}
       onSelect={id => { const person = shown.find(p => p.id === id); if (person) select(person, false) }}
       onEmpty={closeProfile} onPlace={(lat, lng) => setCandidate({ lat, lng })}>
       {selected && <Profile key={selected.id} person={selected} close={closeProfile} edit={() => showEditor(selected)} place={() => startPlacing(selected)}
@@ -314,7 +316,8 @@ export function App() {
       </div>
     </div>
     <div className="attribution">
-      {provider === 'osm' ? <button onClick={() => void window.atlas.source('osm').catch(report)}>© OpenStreetMap-Mitwirkende</button> :
+      {mapSource === 'natural' ? <button onClick={() => void window.atlas.source('natural').catch(report)}>Natural Earth</button> :
+        mapSource === 'osm' ? <button onClick={() => void window.atlas.source('osm').catch(report)}>© OpenStreetMap-Mitwirkende</button> :
         <><button onClick={() => void window.atlas.source('basemap').catch(report)}>© GeoBasis-DE / BKG (2026)</button> <button onClick={() => void window.atlas.source('ccby').catch(report)}>CC BY 4.0</button></>}
       {boundaries && <><span> · </span><button onClick={() => void window.atlas.source('bkg').catch(report)}>© BKG (2026)</button> <button onClick={() => void window.atlas.source('license').catch(report)}>dl-de/by-2-0</button><span>, bearbeitet · </span><button onClick={() => void window.atlas.source('bkgSources').catch(report)}>Datenquellen</button></>}
     </div>

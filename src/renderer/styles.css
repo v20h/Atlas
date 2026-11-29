@@ -26,10 +26,26 @@ button, a { transition: background-color 150ms, color 150ms, opacity 150ms; }
 a { color: var(--blue); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3, p { margin: 0; }
-svg { width: 18px; height: 18px; flex: none; stroke-width: 1.85; }
+svg.lucide { width: 18px; height: 18px; flex: none; stroke-width: 1.85; }
 .atlas { position: relative; isolation: isolate; }
 .map { position: absolute; inset: 0; background: #eaf0e8; z-index: 0; font-family: inherit; }
 .muted-tiles .leaflet-basemap-pane { filter: saturate(.58) contrast(.87) brightness(1.075); }
+.minimal-map { background: #dcebef; }
+.minimal-map .leaflet-basemap-pane { filter: contrast(.84) brightness(1.10); }
+.leaflet-overview-pane, .leaflet-overview-labels-pane { pointer-events: none; }
+.overview-place {
+  display: none; color: #5b6e66; font: 580 11px/1 'Inter Variable', sans-serif;
+  overflow: visible; white-space: nowrap;
+}
+.show-place-labels:not(.street-detail) .overview-place:not(.regional),
+.show-regional-places:not(.street-detail) .overview-place.regional { display: block; }
+.overview-place span {
+  position: absolute; top: 0; left: 0; transform: translate(6px, -50%);
+  text-shadow: 0 0 2px #f0f3eb, 0 0 3px #f0f3eb;
+}
+.overview-place::before { content: ''; position: absolute; width: 4px; height: 4px; translate: -50% -50%; border-radius: 50%; background: #879b90; }
+.overview-place.neighbor, .overview-place.regional { color: #74877e; font-size: 10px; font-weight: 500; }
+.overview-place.neighbor::before, .overview-place.regional::before { background: #a5b5ab; }
 .map.placing, .map.placing .leaflet-interactive { cursor: crosshair; }
 .map-ui { z-index: 20; }
 .floating { background: #fff; border: 1px solid #e3e8ef; border-radius: 13px; box-shadow: var(--shadow); }

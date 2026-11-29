@@ -10,7 +10,7 @@ Die Datenbank und Sicherungen können personenbezogene Angaben enthalten. Verwen
 
 | Auslöser | Ziel | Übermittelte Daten |
 | --- | --- | --- |
-| Sichtbare Grundkarte beim Start, Zoomen oder Verschieben | `tile.openstreetmap.org` oder `sgx.geodatenzentrum.de` | Bildkachel `z/x/y` bzw. `z/y/x`, IP-Adresse und technische HTTP-Daten. Kachelkoordinaten können Rückschlüsse auf den betrachteten Kartenausschnitt erlauben. |
+| Sichtbare Straßenkarte im Stil „Minimal“ ab Zoomstufe 10,25 oder sichtbare Grundkarte in einem alternativen Kartenstil | `tile.openstreetmap.org` oder `sgx.geodatenzentrum.de` | Bildkachel `z/x/y` bzw. `z/y/x`, IP-Adresse und technische HTTP-Daten. Kachelkoordinaten können Rückschlüsse auf den betrachteten Kartenausschnitt erlauben. |
 | Manuell gestartete Profilbild-Aktualisierung | `reiseberatung.de/reiseberatung/`, bestätigte öffentliche Profil- und Bildpfade auf `reiseberatung.de` | Reguläre Abrufe öffentlicher URLs mit technischer HTTP-Identifikation. Der Abgleich lokaler Namen, PLZ und Orte erfolgt auf dem Gerät. Nur zum bestätigten Teamprofil passende Profilseiten und Bilddateien werden nachgeladen. |
 | Klick auf Karten- oder Datenquellen | Standardbrowser | Öffnet die gewählte allgemeine Quellenadresse. |
 | Klick auf eine E-Mail-Adresse | Standard-E-Mail-Anwendung | Übergibt die gewählte Empfängeradresse über einen `mailto:`-Link. |
@@ -21,6 +21,7 @@ Die bundesweiten [Georeferenzierten Adressdaten des BKG](https://gdz.bkg.bund.de
 
 ## Quellen und Bearbeitungen
 
+- Die lokale Übersichtskarte verwendet Ländergrenzen, Gewässer und Ortskoordinaten von Natural Earth (Version 5.1.2). Atlas rundet Koordinaten, filtert Einträge und gestaltet die Karte selbst. [Natural Earth und Nutzungsbedingungen](https://www.naturalearthdata.com/about/terms-of-use/)
 - OpenStreetMap-Mitwirkende, ODbL. Die App wendet einen Darstellungsfilter auf die Standardkacheln an. [Lizenz und Namensnennung](https://www.openstreetmap.org/copyright) · [Kachelnutzungsrichtlinie](https://operations.osmfoundation.org/policies/tiles/)
 - basemap.de Web Raster, © GeoBasis-DE / BKG (2026), CC BY 4.0. [Produkt und Datenquellen](https://basemap.de/produkte-und-dienste/web-raster/) · [Nutzungsbedingungen](https://sgx.geodatenzentrum.de/public/gdz/lizenz/deu/nutzungsbedingungen_basemapde.pdf)
 - Bundesländergrenzen, © BKG (2026), dl-de/by-2-0. Ableitung aus VG2500 (Stand 31.12.2025). Landflächen ausgewählt und die Attribute auf Namen und Schlüssel reduziert. [WFS VG2500](https://gdz.bkg.bund.de/index.php/default/webdienste/verwaltungsgebiete/wfs-verwaltungsgebiete-1-2-500-000-stand-31-12-wfs-vg2500.html) · [Datenquellen](https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf) · [Lizenz](https://www.govdata.de/dl-de/by-2-0)
