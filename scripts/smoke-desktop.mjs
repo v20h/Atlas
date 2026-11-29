@@ -57,8 +57,12 @@ const fit = async (page, query) => {
 try {
   let page = await launch()
   await expect(page.getByText('Willkommen bei Atlas')).toBeVisible({ timeout: 20000 })
-  await expect(page.locator('.leaflet-overview-pane path').first()).toBeAttached({ timeout: 18000 })
-  await expect.poll(() => page.locator('.leaflet-overview-pane svg').evaluate(svg => svg.getBoundingClientRect().width)).toBeGreaterThan(1300)
+  const overview = page.locator('.leaflet-overview-pane canvas')
+  await expect(overview).toBeAttached({ timeout: 18000 })
+  await expect.poll(() => overview.evaluate(canvas => {
+    const ctx = canvas.getContext('2d')
+    return ctx.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data[3]
+  })).toBeGreaterThan(0)
   await expect(page.locator('.leaflet-tile-loaded')).toHaveCount(0)
   await expect(page.locator('.leaflet-overlay-pane svg path')).toHaveCount(16)
   await page.evaluate(() => document.fonts.ready)
@@ -70,7 +74,7 @@ try {
   await expect(page.locator('.attribution')).toContainText('OpenStreetMap')
   await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible({ timeout: 18000 })
   await settings.getByLabel('Kartenstil').selectOption('minimal')
-  await expect(page.locator('.leaflet-overview-pane path').first()).toBeAttached()
+  await expect(overview).toBeAttached()
   await settings.getByRole('button', { name: 'Schließen', exact: true }).first().click()
   await expect(settings).toBeHidden()
 
@@ -101,11 +105,19 @@ try {
   await page.mouse.wheel(0, -380)
   await expect.poll(() => page.evaluate(async () => (await window.atlas.load()).settings.view?.[2])).toBeGreaterThan(viewBeforeWheel)
   await page.getByRole('button', { name: 'Deutschlandansicht zurücksetzen' }).click()
+  for (let step = 0; step < 3 && !(await page.locator('.attribution').textContent()).includes('OpenStreetMap'); step++) {
+    const zoom = await page.evaluate(async () => (await window.atlas.load()).settings.view?.[2])
+    await page.getByRole('button', { name: 'Vergrößern', exact: true }).click()
+    await expect.poll(() => page.evaluate(async () => (await window.atlas.load()).settings.view?.[2])).toBeGreaterThan(zoom)
+  }
+  await expect(page.locator('.attribution')).toContainText('OpenStreetMap')
+  await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible({ timeout: 18000 })
+  await page.getByRole('button', { name: 'Deutschlandansicht zurücksetzen' }).click()
 
   await fit(page, 'Marlene Muster 01067')
   await expect(popup(page)).toContainText('Marlène Muster')
   await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible({ timeout: 18000 })
-  await expect(page.locator('.attribution')).toContainText('GeoBasis-DE')
+  await expect(page.locator('.attribution')).toContainText('OpenStreetMap')
   await expect(popup(page).locator('img')).toHaveCount(0)
   await popup(page).getByRole('button', { name: 'Notizen hinzufügen …' }).click()
   const field = popup(page).getByRole('textbox', { name: 'Persönliche Notizen' })
@@ -135,7 +147,24 @@ try {
   await page.getByRole('button', { name: 'Übersicht einklappen' }).click()
   await expect(page.getByRole('button', { name: 'Übersicht einblenden' })).toBeVisible()
   await page.getByRole('button', { name: 'Übersicht einblenden' }).click()
-  console.log('Map drag, wheel, overlapping markers, keyboard search, notes and statistics passed')
+  await page.getByRole('button', { name: 'Deutschlandansicht zurücksetzen' }).click()
+  await fit(page, '79098')
+  await expect(popup(page)).toContainText('Freiburg im Breisgau')
+  const borderZoom = await page.evaluate(async () => (await window.atlas.load()).settings.view?.[2])
+  await page.getByRole('button', { name: 'Verkleinern', exact: true }).click()
+  await expect.poll(() => page.evaluate(async () => (await window.atlas.load()).settings.view?.[2])).toBeLessThan(borderZoom)
+  await expect.poll(() => page.locator('.leaflet-basemap-pane .leaflet-tile-container img').evaluateAll(images => {
+    const visible = images.filter(image => {
+      const box = image.getBoundingClientRect()
+      return box.width > 0 && box.height > 0 && box.right > 1 && box.bottom > 1 &&
+        box.left < innerWidth - 1 && box.top < innerHeight - 1
+    })
+    return visible.length > 0 && visible.every(image => image.complete && image.naturalWidth > 0)
+  }), { timeout: 18000 }).toBe(true)
+  await shot(page, '03b-grenzregion-1366')
+  await popup(page).getByRole('button', { name: 'Profil schließen' }).click()
+  await page.getByRole('button', { name: 'Suche leeren' }).click()
+  console.log('Map drag, wheel, border-region tiles, overlapping markers, keyboard search, notes and statistics passed')
 
   await page.getByRole('button', { name: 'Deutschlandansicht zurücksetzen' }).click()
   await page.getByRole('button', { name: 'Kartenebenen' }).click()
@@ -193,12 +222,17 @@ try {
   const updated = new ExcelJS.Workbook()
   const annualSheet = updated.addWorksheet('Jahresliste')
   annualSheet.addRow(demoHeaders)
-  annualSheet.addRows(demoRows.slice(0, 79).map((row, i) => i === 1 ? row.map((value, j) => j === 2 ? 'Excellent' : value) : row))
+  const partnerTitles = { Classic: 'Classic', Premium: 'Premium Partner (PP)', Excellent: 'Excellent Partner (EP)', Pro: 'Professional Partner (PRO)' }
+  annualSheet.addRows(demoRows.slice(0, 79).map((row, i) => row.map((value, j) => j === 2 ? partnerTitles[i === 1 ? 'Excellent' : value] : value)))
+  annualSheet.addRow(['Mia', 'Statusprobe', '–', 'missing-status@example.com', '', '10115', 'Berlin'])
   await updated.xlsx.writeFile(annual)
   await choose(annual)
   await command(page, 'Excel importieren')
   await page.getByRole('button', { name: 'Vorschau prüfen' }).click()
   await expect(page.getByRole('button', { name: 'Aktualisiert 1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Unverändert 78' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ungültig 1' })).toBeVisible()
+  await expect(page.getByText('Status fehlt. Bitte einen gültigen Status eintragen.')).toBeVisible()
   await expect(page.getByText('In der neuen Datei nicht enthalten · 1')).toBeVisible()
   await page.getByRole('button', { name: 'Import bestätigen' }).click()
   await expect(page.getByRole('dialog', { name: 'Excel importieren' })).toBeHidden()

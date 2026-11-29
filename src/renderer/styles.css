@@ -31,7 +31,7 @@ svg.lucide { width: 18px; height: 18px; flex: none; stroke-width: 1.85; }
 .map { position: absolute; inset: 0; background: #eaf0e8; z-index: 0; font-family: inherit; }
 .muted-tiles .leaflet-basemap-pane { filter: saturate(.58) contrast(.87) brightness(1.075); }
 .minimal-map { background: #dcebef; }
-.minimal-map .leaflet-basemap-pane { filter: contrast(.84) brightness(1.10); }
+.minimal-map .leaflet-basemap-pane { filter: saturate(.58) contrast(.87) brightness(1.075); }
 .leaflet-overview-pane, .leaflet-overview-labels-pane { pointer-events: none; }
 .overview-place {
   display: none; color: #5b6e66; font: 580 11px/1 'Inter Variable', sans-serif;

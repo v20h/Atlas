@@ -10,7 +10,7 @@ Die Datenbank und Sicherungen können personenbezogene Angaben enthalten. Verwen
 
 | Auslöser | Ziel | Übermittelte Daten |
 | --- | --- | --- |
-| Sichtbare Straßenkarte im Stil „Minimal“ ab Zoomstufe 10,25 oder sichtbare Grundkarte in einem alternativen Kartenstil | `tile.openstreetmap.org` oder `sgx.geodatenzentrum.de` | Bildkachel `z/x/y` bzw. `z/y/x`, IP-Adresse und technische HTTP-Daten. Kachelkoordinaten können Rückschlüsse auf den betrachteten Kartenausschnitt erlauben. |
+| Sichtbare Straßenkarte im Stil „Minimal“ ab Kachelzoomstufe 8 oder sichtbare Grundkarte in einem alternativen Kartenstil | `tile.openstreetmap.org` oder `sgx.geodatenzentrum.de` | Bildkachel `z/x/y` bzw. `z/y/x`, IP-Adresse und technische HTTP-Daten. Kachelkoordinaten können Rückschlüsse auf den betrachteten Kartenausschnitt erlauben. |
 | Manuell gestartete Profilbild-Aktualisierung | `reiseberatung.de/reiseberatung/`, bestätigte öffentliche Profil- und Bildpfade auf `reiseberatung.de` | Reguläre Abrufe öffentlicher URLs mit technischer HTTP-Identifikation. Der Abgleich lokaler Namen, PLZ und Orte erfolgt auf dem Gerät. Nur zum bestätigten Teamprofil passende Profilseiten und Bilddateien werden nachgeladen. |
 | Klick auf Karten- oder Datenquellen | Standardbrowser | Öffnet die gewählte allgemeine Quellenadresse. |
 | Klick auf eine E-Mail-Adresse | Standard-E-Mail-Anwendung | Übergibt die gewählte Empfängeradresse über einen `mailto:`-Link. |

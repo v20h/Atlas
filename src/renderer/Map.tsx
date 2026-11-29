@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import L from 'leaflet'
 import 'leaflet.markercluster'
 import 'leaflet.heat'
-import { buildOverview, overviewMaxZoom, placeOverviewLabels, streetRaster, type MapProvider, type MapSource } from './basemap'
+import { buildOverview, placeOverviewLabels, streetRaster, streetTileMinZoom, type MapProvider, type MapSource } from './basemap'
 import { colors, fullName, hasPoint, statuses, type Person, type Preferences, type Status } from './types'
 
 declare module 'leaflet' {
@@ -80,7 +80,7 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
 
   useEffect(() => {
     const element = container.current!
-    const instance = L.map(element, { zoomControl: false, attributionControl: false, zoomSnap: 0.25, zoomDelta: 0.75, minZoom: 4, maxZoom: 19, worldCopyJump: true, preferCanvas: false, closePopupOnClick: false })
+    const instance = L.map(element, { zoomControl: false, attributionControl: false, zoomSnap: 0.25, zoomDelta: 0.75, wheelDebounceTime: 65, wheelPxPerZoomLevel: 85, minZoom: 4, maxZoom: 19, worldCopyJump: true, preferCanvas: false, closePopupOnClick: false })
     map.current = instance
     instance.createPane('overview').style.zIndex = '190'
     instance.createPane('overview-labels').style.zIndex = '191'
@@ -115,14 +115,17 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
     const instance = map.current!
     const abort = new AbortController()
     const minimal = props.provider === 'minimal'
-    const tiles = L.tileLayer(streetRaster[props.provider === 'minimal' ? 'grey' : props.provider], {
-      pane: 'basemap', maxZoom: 19, maxNativeZoom: props.provider === 'osm' ? 19 : 18, keepBuffer: 2
+    const useOsm = props.provider !== 'basemap'
+    // The tile level is rounded, but Leaflet prunes against the fractional map zoom.
+    const tiles = L.tileLayer(streetRaster[useOsm ? 'osm' : 'basemap'], {
+      pane: 'basemap', minZoom: minimal ? streetTileMinZoom - 0.5 : 4, maxZoom: 19, maxNativeZoom: useOsm ? 19 : 18,
+      keepBuffer: 2
     })
     let background: Awaited<ReturnType<typeof buildOverview>>
     let timer = 0
     let labelFrame = 0
     const relabel = () => {
-      if (!minimal || instance.getZoom() > overviewMaxZoom) return
+      if (!minimal || layer.current) return
       cancelAnimationFrame(labelFrame)
       labelFrame = requestAnimationFrame(() => { if (container.current) placeOverviewLabels(container.current) })
     }
@@ -137,19 +140,18 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
       const zoom = instance.getZoom()
       container.current?.classList.toggle('show-place-labels', zoom >= 5.25)
       container.current?.classList.toggle('show-regional-places', zoom >= 7.75)
-      container.current?.classList.toggle('street-detail', minimal && zoom > overviewMaxZoom)
-      if (minimal && zoom <= overviewMaxZoom) {
+      const streetsVisible = !minimal || Math.round(zoom) >= streetTileMinZoom
+      container.current?.classList.toggle('street-detail', minimal && streetsVisible)
+      if (!streetsVisible) {
         layer.current = null
-        tiles.remove()
         window.clearTimeout(timer)
         callback.current.onSource('natural')
         callback.current.onTiles(false)
       } else {
-        callback.current.onSource(props.provider === 'osm' ? 'osm' : 'bkg')
+        callback.current.onSource(useOsm ? 'osm' : 'bkg')
         if (layer.current !== tiles) {
           layer.current = tiles
           callback.current.onTiles(false)
-          tiles.addTo(instance)
           check()
         }
       }
@@ -168,6 +170,7 @@ export const AtlasMap = forwardRef<MapHandle, Props>(function AtlasMap(props, re
     instance.on('zoomend', setLayer)
     instance.on('moveend', relabel)
     setLayer()
+    tiles.addTo(instance)
     return () => {
       abort.abort()
       window.clearTimeout(timer)

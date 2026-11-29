@@ -2,11 +2,10 @@ import L from 'leaflet'
 
 export type MapProvider = 'minimal' | 'osm' | 'basemap'
 export type MapSource = 'natural' | 'osm' | 'bkg'
-export const overviewMaxZoom = 10
+export const streetTileMinZoom = 8
 export const streetRaster = {
   osm: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  basemap: 'https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png',
-  grey: 'https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_grau/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png'
+  basemap: 'https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png'
 }
 
 type OverviewProperties = {
@@ -32,7 +31,7 @@ function loadOverview() {
 export async function buildOverview(signal: AbortSignal) {
   const data = await loadOverview()
   if (signal.aborted) return
-  const renderer = L.svg({ pane: 'overview' })
+  const renderer = L.canvas({ pane: 'overview' })
   const options: L.GeoJSONOptions<OverviewProperties> & L.PathOptions = {
     renderer,
     pane: 'overview',
@@ -64,10 +63,11 @@ export async function buildOverview(signal: AbortSignal) {
 export function placeOverviewLabels(map: HTMLElement) {
   const occupied = [...map.querySelectorAll('.atlas-pin, .atlas-cluster')].map(pin => pin.getBoundingClientRect())
   const viewport = map.getBoundingClientRect()
-  for (const label of map.querySelectorAll<HTMLElement>('.overview-place span')) {
-    const { width, height } = label.getBoundingClientRect()
+  const labels = Array.from(map.querySelectorAll<HTMLElement>('.overview-place span'), label => ({
+    label, size: label.getBoundingClientRect(), anchor: label.parentElement!.getBoundingClientRect()
+  }))
+  for (const { label, size: { width, height }, anchor: { x, y } } of labels) {
     if (!width) continue
-    const { x, y } = label.parentElement!.getBoundingClientRect()
     const offsets = [[6, -height / 2], [-width - 6, -height / 2], [25, -height / 2], [-width - 25, -height / 2],
       [-width / 2, -height - 24], [-width / 2, 24]]
     const box = offsets.map(([dx, dy]) => new DOMRect(x + dx, y + dy, width, height)).find(candidate =>

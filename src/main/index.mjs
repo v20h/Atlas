@@ -25,7 +25,7 @@ const attributionLinks = {
 }
 const tileRequest = [
   /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/,
-  /^https:\/\/sgx\.geodatenzentrum\.de\/wmts_basemapde\/tile\/1\.0\.0\/de_basemapde_web_raster_(?:farbe|grau)\/default\/GLOBAL_WEBMERCATOR\/\d+\/\d+\/\d+\.png$/
+  /^https:\/\/sgx\.geodatenzentrum\.de\/wmts_basemapde\/tile\/1\.0\.0\/de_basemapde_web_raster_farbe\/default\/GLOBAL_WEBMERCATOR\/\d+\/\d+\/\d+\.png$/
 ]
 const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i
 const fallback = 'Atlas konnte die Aktion nicht abschließen. Prüfen Sie den verfügbaren Speicherplatz und versuchen Sie es erneut.'

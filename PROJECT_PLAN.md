@@ -15,9 +15,9 @@
 
 ## Prüfstand
 
-- Alle 12 Servicetests bestanden. Dazu gehören Excel-Kopfzeilen und Spaltenzuordnung, Jahresabgleich, SQLite-Migration, Notizen, Bilder, Geodaten, Sicherung und Wiederherstellung.
+- Alle 13 Servicetests bestanden. Dazu gehören Excel-Kopfzeilen und Spaltenzuordnung, ausgeschriebene Partnerstatus, Jahresabgleich, SQLite-Migration, Notizen, Bilder, Geodaten, Sicherung und Wiederherstellung.
 - Der Desktop-Test des paketierten Electron-Builds prüfte Kartensteuerung, Suche, Cluster, Statusfilter, Notizen, Heatmap, Grenzen, Vollbild, PNG-Export, Verwaltung, Jahresimport, Bild-Synchronisierung mit kontrollierten Antworten, Backup, Neustart und die Verwaltung ohne Internet.
-- Die Screenshots der minimalistischen Karte mit Bundesländergrenzen unter `.tooling/minimal/state-borders` zeigen fiktive Profile. Der Installer für Version 1.1.0 liegt unter `release/Atlas-Setup-1.1.0-x64.exe` und ist unsigniert.
+- Die Screenshots der minimalistischen Karte mit Bundesländergrenzen unter `.tooling/minimal/state-borders` zeigen fiktive Profile. Der Installer für Version 1.1.1 liegt unter `release/Atlas-Setup-1.1.1-x64.exe` und ist unsigniert.
 
 ## Bekannte Grenzen und ausstehende Prüfungen
 

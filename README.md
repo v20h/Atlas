@@ -4,7 +4,7 @@ Atlas zeigt das regionale Reiseberaterteam auf einer interaktiven Deutschlandkar
 
 ## Download
 
-Laden Sie `Atlas-Setup-1.1.0-x64.exe` für Windows von [GitHub Releases](https://github.com/v20h/Atlas/releases/tag/v1.1.0) herunter. Die [Bedienungsanleitung](HANDBUCH.md) erklärt die ersten Schritte.
+Laden Sie das x64-Installationsprogramm für Windows von [GitHub Releases](https://github.com/v20h/Atlas/releases/latest) herunter. Die [Bedienungsanleitung](HANDBUCH.md) erklärt die ersten Schritte.
 
 ## Entwicklung unter Windows
 

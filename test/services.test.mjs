@@ -73,6 +73,28 @@ test('validates status, email and postcodes, flags duplicate rows, and permits i
   assert.deepEqual(plans.rows.map(row => row.kind), ['ambiguous', 'ambiguous', 'new'])
 })
 
+test('recognizes Excel partner titles and abbreviations without guessing missing or conflicting statuses', () => {
+  const rows = [
+    ['Classic', 'Classic'],
+    ['Premium Partner (PP)', 'Premium'],
+    ['Excellent Partner (EP)', 'Excellent'],
+    ['Professional Partner (PRO)', 'Pro'],
+    [' professional  PARTNER( PRO ) ', 'Pro'],
+    ['PP', 'Premium'],
+    ['EP', 'Excellent'],
+    ['PRO', 'Pro']
+  ]
+  const values = rows.map(([status], index) => person({ status, first: `Demo ${index}`, email: `status-${index}@example.com` }))
+  const plan = preview(sheetOf(values), 1, fullMapping, [])
+  assert.deepEqual(plan.rows.map(({ kind, row }) => [kind, row.status]), rows.map(([, status]) => ['new', status]))
+  for (const status of ['', '-', '–', '—']) {
+    const [row] = preview(sheetOf([person({ status })]), 1, fullMapping, []).rows
+    assert.equal(row.kind, 'invalid')
+    assert.match(row.errors[0], /Status fehlt/)
+  }
+  assert.match(profileInput(person({ status: 'Premium Partner (EP)' })).errors[0], /gültigen Status/)
+})
+
 test('imports all 80 fictional profiles and flags the five invalid or repeated rows', async () => {
   const [sheet] = await readWorkbook('examples/Atlas-Beispiel.xlsx')
   const result = preview(sheet, sheet.header.number, sheet.header.mapping, [])

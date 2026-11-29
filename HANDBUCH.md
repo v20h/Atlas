@@ -8,6 +8,8 @@
 4. Wählen Sie **Vorschau prüfen**. Prüfen Sie Fehler und Mehrdeutigkeiten. Die gültigen Zeilen können Sie bereits übernehmen.
 5. Wählen Sie **Import bestätigen**. Atlas speichert die Profile lokal. Sie können die Excel-Datei danach verschieben. Die fiktive Beispielarbeitsmappe enthält absichtlich fünf ungültige oder doppelte Zeilen.
 
+Die Statusspalte akzeptiert Classic, Premium Partner (PP), Excellent Partner (EP) und Professional Partner (PRO). Atlas erkennt auch die Kürzel PP, EP und PRO. Leere Zellen und Striche müssen vor dem Import durch den zutreffenden Status ersetzt werden.
+
 ## Die Karte bedienen
 
 - Ziehen Sie die Karte mit der Maus. Zoomen Sie mit dem Mausrad oder mit **+** und **−**.

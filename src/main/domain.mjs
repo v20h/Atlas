@@ -9,15 +9,28 @@ export const addressKey = row => [row.street, row.postcode, row.city].map(fold).
 export const hasAddress = row => Boolean(row.street && row.postcode && row.city)
 export const validEmail = value => /^[^\s@<>:;,]+@[^\s@<>:;,]+\.[^\s@<>:;,]+$/u.test(value)
 
+const statusNames = new Map(statuses.map(status => [status.toLowerCase(), status]))
+for (const [title, code, status] of [
+  ['premium partner', 'pp', 'Premium'],
+  ['excellent partner', 'ep', 'Excellent'],
+  ['professional partner', 'pro', 'Pro']
+]) {
+  statusNames.set(title, status)
+  statusNames.set(code, status)
+  statusNames.set(`${title} (${code})`, status)
+}
+
 export function profileInput(input = {}) {
   const row = Object.fromEntries(fields.map(key => [key, clean(input[key])]))
-  row.status = statuses.find(status => fold(status) === fold(row.status)) ?? row.status
+  const statusKey = fold(row.status).replace(/\s*\(\s*([a-z]+)\s*\)$/u, ' ($1)')
+  row.status = statusNames.get(statusKey) ?? row.status
   if (/^\d{1,4}$/.test(row.postcode)) row.postcode = row.postcode.padStart(5, '0')
   row.notes = typeof input.notes === 'string' ? input.notes.slice(0, 20000) : ''
   const errors = []
   const warnings = []
   if (!row.first || !row.last) errors.push('Vor- und Nachname sind erforderlich.')
-  if (!statuses.includes(row.status)) errors.push('Bitte einen der vier gültigen Status auswählen.')
+  if (!statusKey || statusKey === '-') errors.push('Status fehlt. Bitte einen gültigen Status eintragen.')
+  else if (!statusNames.has(statusKey)) errors.push('Bitte einen der vier gültigen Status auswählen.')
   if (row.email && !validEmail(row.email)) errors.push('Die E-Mail-Adresse ist ungültig.')
   if (row.postcode && !/^\d{5}$/.test(row.postcode)) errors.push('Die PLZ muss fünf Ziffern enthalten.')
   if (fields.some(key => row[key].length > 250)) errors.push('Ein Feld enthält mehr als 250 Zeichen.')
